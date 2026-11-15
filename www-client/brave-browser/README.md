@@ -65,7 +65,8 @@ Defaults follow upstream's Linux build.
 
 Brave's Commander, Containers, custom New Tab backgrounds, local AI models, Request-OTR and
 Widevine support are always built: other code references them unconditionally (Brave still
-asks before downloading the Widevine CDM, and that download fails: see
+asks before downloading the Widevine CDM, and that download fails; the CDM from
+`www-plugins/chrome-binary-plugins` can be used instead: see
 [Extensions and components](#extensions-and-components)). VPN does not exist on Linux.
 
 The build always uses upstream's prebuilt Clang and Rust: Chromium 156 builds the Rust
@@ -118,15 +119,35 @@ BRAVE_SERVICE_KEY_AICHAT="..."
 
 ## Extensions and components
 
-Extensions and Brave components that are downloaded at runtime don't work: this build
-doesn't have the public and private keys Brave Software uses when it builds the official
-browser, so trying to download one ends in "access denied". Examples:
+Brave's servers only answer requests that carry the `BraveServiceKey` HTTP header, whose
+value is `BRAVE_SERVICES_KEY` (see [Service keys](#service-keys)): a single key compiled
+into the official browser, not a public/private key pair. Without it they answer
+403 ("access denied"), so these don't work:
 
-- the translator (Brave Translate);
-- the Widevine audio/video plugin, needed by Spotify and other streaming sites with DRM;
-- other extensions and components fetched from Brave's servers.
+- components downloaded from Brave's component updater (`go-updater.brave.com`);
+- the built-in translator (Brave Translate, `translate.brave.com`). The
+  `--use-google-translate-endpoint` switch doesn't help: Google's endpoint wants its own API
+  key.
 
-This is a limitation of unofficial builds; no USE flag changes it.
+Brave doesn't hand out keys for unofficial builds, and no USE flag changes this. What does
+work:
+
+- **Chrome Web Store extensions** install and update straight from Google
+  (`clients2.google.com`), with no Brave key. For translation, use an extension such as
+  Google Translate (`aapbdbdomjkkjkaonfhkkikfgjllcleb`).
+- **Widevine** (Spotify, Netflix and other DRM sites): the browser's own download goes
+  through Brave's updater and fails, but the CDM shipped by
+  `www-plugins/chrome-binary-plugins` (installed in `/usr/lib64/chromium-browser/WidevineCdm`)
+  can be used through a hint file in the profile:
+
+  ```sh
+  mkdir -p ~/.config/BraveSoftware/Brave-Browser/WidevineCdm
+  echo '{"Path":"/usr/lib64/chromium-browser/WidevineCdm"}' \
+      > ~/.config/BraveSoftware/Brave-Browser/WidevineCdm/latest-component-updated-widevine-cdm
+  ```
+
+  Restart Brave and allow Widevine when a site asks for it (or in
+  `brave://settings/extensions`).
 
 ## Running
 
