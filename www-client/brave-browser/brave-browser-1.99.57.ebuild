@@ -31,7 +31,7 @@ inherit python-any-r1 xdg
 # brave-core's devEngines: Node 24 and pnpm >= 11.11 (hard failure otherwise)
 NODE_VER="24.22.1"
 PNPM_VER="11.28.7"
-CHROMIUM_VER="156.0.8078.48"
+CHROMIUM_VER="157.0.8103.79"
 
 DESCRIPTION="Brave web browser, built from source"
 HOMEPAGE="https://brave.com/ https://github.com/brave/brave-core"
