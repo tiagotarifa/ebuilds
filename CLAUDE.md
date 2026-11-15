@@ -122,6 +122,13 @@ BlastEm and OpenBOR. Public repository: see [Privacy](#privacy) before committin
   gates (`P3AService::IsP3AEnabled()`, the referral/SERP usage-ping checks, crash upload
   URL); there is no `stats` flag. `${P}-unofficial-build-notice.patch` adds the
   "Unofficial build" line to `brave://settings/help`. Rebase both on every bump.
+- Brave's servers check the `BraveServiceKey` header (`BRAVE_SERVICES_KEY`): without it
+  `go-updater.brave.com` (components, Widevine) and `translate.brave.com` answer 403; Chrome
+  Web Store extensions come from Google and work. `${P}-disable-translate.patch` (applied only
+  without `BRAVE_SERVICES_KEY`) makes `BraveHasAPIKeyConfigured()`, used only by
+  `TranslateManager`, return false, which hides the translator. `USE=widevine` makes the
+  launcher write `<profile>/WidevineCdm/latest-component-updated-widevine-cdm` pointing at
+  `chrome-binary-plugins`' CDM (`GetHintedWidevine()` in `cdm_registration.cc`).
 - Re-running later phases of an existing build dir reuses `temp/environment`: delete it (and
   `.setuped`) for ebuild edits to take effect.
 

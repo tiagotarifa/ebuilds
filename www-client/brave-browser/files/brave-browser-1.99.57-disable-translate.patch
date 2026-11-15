@@ -1,0 +1,29 @@
+Hide the built-in translator when the build has no Brave services key.
+
+Brave Translate fetches its translations from translate.brave.com, which
+answers 403 unless the request carries the private Brave services key
+(BraveServiceKey header). Without that key the translate bubble shows up
+and every translation fails. BraveHasAPIKeyConfigured() replaces
+Chromium's API-key check in TranslateManager only; returning false makes
+Chromium hide translation entirely, as it does in builds without keys.
+The ebuild applies this patch only when BRAVE_SERVICES_KEY is not set.
+
+diff --git a/brave/chromium_src/google_apis/google_api_keys.cc b/brave/chromium_src/google_apis/google_api_keys.cc
+index 26e7dd9..a7e1bce 100644
+--- a/brave/chromium_src/google_apis/google_api_keys.cc
++++ b/brave/chromium_src/google_apis/google_api_keys.cc
+@@ -12,10 +12,10 @@ void SetAPIKeyForTesting(const std::string& api_key) {
+ }
+ 
+ bool BraveHasAPIKeyConfigured() {
+-  // Google API key is not used in brave for translation service, always return
+-  // true for the API key check so the flow won't be blocked because of missing
+-  // keys.
+-  return true;
++  // Gentoo: Brave Translate needs the private Brave services key, which this
++  // build doesn't have (translate.brave.com answers 403). Report the key as
++  // missing so that Chromium never offers to translate.
++  return false;
+ }
+ 
+ }  // namespace google_apis

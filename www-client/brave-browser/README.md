@@ -62,12 +62,12 @@ Defaults follow upstream's Linux build.
 | `system-harfbuzz`, `system-zstd` | off | Use the system library instead of the bundled one |
 | `custom-cflags` | off | Build with your CFLAGS/LDFLAGS, `-march=native` included (code built for a specific CPU level and selected at runtime keeps its own `-march`; Rust is not affected). Unsupported |
 | `debug` | off | DCHECKs (configurable at runtime) |
+| `widevine` | off | Use the Widevine CDM from `www-plugins/chrome-binary-plugins` (Spotify, Netflix and other DRM sites); its licence must be accepted. See [Extensions and components](#extensions-and-components) |
 
 Brave's Commander, Containers, custom New Tab backgrounds, local AI models, Request-OTR and
 Widevine support are always built: other code references them unconditionally (Brave still
-asks before downloading the Widevine CDM, and that download fails; the CDM from
-`www-plugins/chrome-binary-plugins` can be used instead: see
-[Extensions and components](#extensions-and-components)). VPN does not exist on Linux.
+asks before downloading the Widevine CDM, and that download fails: `USE=widevine` uses the
+CDM from `www-plugins/chrome-binary-plugins` instead). VPN does not exist on Linux.
 
 The build always uses upstream's prebuilt Clang and Rust: Chromium 156 builds the Rust
 standard library and its C++ bindings itself, which the system Rust can't provide.
@@ -124,30 +124,24 @@ value is `BRAVE_SERVICES_KEY` (see [Service keys](#service-keys)): a single key 
 into the official browser, not a public/private key pair. Without it they answer
 403 ("access denied"), so these don't work:
 
-- components downloaded from Brave's component updater (`go-updater.brave.com`);
-- the built-in translator (Brave Translate, `translate.brave.com`). The
-  `--use-google-translate-endpoint` switch doesn't help: Google's endpoint wants its own API
-  key.
+- components downloaded from Brave's component updater (`go-updater.brave.com`), the
+  Widevine CDM included;
+- the built-in translator (Brave Translate, `translate.brave.com`). Without
+  `BRAVE_SERVICES_KEY` the ebuild applies `${P}-disable-translate.patch`, which hides the
+  translator instead of offering translations that fail.
 
-Brave doesn't hand out keys for unofficial builds, and no USE flag changes this. What does
-work:
+Brave doesn't hand out keys for unofficial builds. What does work:
 
 - **Chrome Web Store extensions** install and update straight from Google
   (`clients2.google.com`), with no Brave key. For translation, use an extension such as
   Google Translate (`aapbdbdomjkkjkaonfhkkikfgjllcleb`).
-- **Widevine** (Spotify, Netflix and other DRM sites): the browser's own download goes
-  through Brave's updater and fails, but the CDM shipped by
-  `www-plugins/chrome-binary-plugins` (installed in `/usr/lib64/chromium-browser/WidevineCdm`)
-  can be used through a hint file in the profile:
-
-  ```sh
-  mkdir -p ~/.config/BraveSoftware/Brave-Browser/WidevineCdm
-  echo '{"Path":"/usr/lib64/chromium-browser/WidevineCdm"}' \
-      > ~/.config/BraveSoftware/Brave-Browser/WidevineCdm/latest-component-updated-widevine-cdm
-  ```
-
-  Restart Brave and allow Widevine when a site asks for it (or in
-  `brave://settings/extensions`).
+- **Widevine** (Spotify, Netflix and other DRM sites), with `USE=widevine`: it pulls in
+  `www-plugins/chrome-binary-plugins` (accept its licence:
+  `www-plugins/chrome-binary-plugins google-chrome` in `/etc/portage/package.license`), and
+  on every start the launcher points the profile at that CDM through the hint file the
+  component updater would otherwise write
+  (`<profile>/WidevineCdm/latest-component-updated-widevine-cdm`; an existing one is left
+  alone). Restart Brave and allow Widevine when a site asks for it.
 
 ## Running
 

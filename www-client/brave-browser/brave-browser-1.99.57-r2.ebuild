@@ -31,7 +31,7 @@ inherit python-any-r1 xdg
 # brave-core's devEngines: Node 24 and pnpm >= 11.11 (hard failure otherwise)
 NODE_VER="24.22.1"
 PNPM_VER="11.28.7"
-CHROMIUM_VER="157.0.8103.39"
+CHROMIUM_VER="157.0.8103.79"
 
 DESCRIPTION="Brave web browser, built from source"
 HOMEPAGE="https://brave.com/ https://github.com/brave/brave-core"
@@ -49,7 +49,7 @@ KEYWORDS="~amd64"
 # Chromium features
 IUSE_CHROMIUM="+X chromedriver +cups custom-cflags debug gtk4 hangouts kerberos +official
 	+proprietary-codecs +pulseaudio qt6 +rar +screencast selinux system-harfbuzz system-zstd
-	+vaapi +wayland"
+	+vaapi +wayland widevine"
 # Brave features (brave-core buildflags); defaults match upstream's Linux build.
 # Commander, Containers, custom NTP backgrounds, local AI and Request-OTR are
 # referenced unconditionally by other code and can't be turned off.
@@ -130,6 +130,7 @@ RDEPEND="${COMMON_DEPEND}
 	virtual/ttf-fonts
 	x11-misc/xdg-utils
 	selinux? ( sec-policy/selinux-chromium )
+	widevine? ( www-plugins/chrome-binary-plugins )
 "
 DEPEND="${COMMON_DEPEND}
 	gtk4? ( gui-libs/gtk:4[X?,wayland?] )
@@ -279,6 +280,9 @@ src_prepare() {
 		"${FILESDIR}"/${P}-disable-telemetry.patch
 		"${FILESDIR}"/${P}-unofficial-build-notice.patch
 	)
+	# Brave Translate only works with Brave's private services key: without
+	# it, hide the translator instead of offering translations that fail.
+	[[ -z ${BRAVE_SERVICES_KEY} ]] && PATCHES+=( "${FILESDIR}"/${P}-disable-translate.patch )
 	default
 
 	# What `pnpm run build` does before `gn gen` (--prepare_only): copy Brave's
@@ -328,6 +332,12 @@ brave_build_env() {
 	local llvm_bin="${S}/third_party/llvm-build/Release+Asserts/bin"
 	export AR="${llvm_bin}/llvm-ar" NM="${llvm_bin}/llvm-nm"
 	export CC="${llvm_bin}/clang" CXX="${llvm_bin}/clang++"
+
+	# FEATURES=ccache: Chromium's build redefines __DATE__/__TIME__, so ccache
+	# can ignore them (Chromium's own ccache advice)
+	if has ccache ${FEATURES}; then
+		export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:+${CCACHE_SLOPPINESS},}time_macros"
+	fi
 
 	# Upstream's prebuilt cargo (used to build Brave's vendored wasm tools)
 	# links against Debian's libcurl-gnutls.so.4. Gentoo's libcurl has no
@@ -515,6 +525,9 @@ src_configure() {
 	# flags (USE=custom-cflags) before each target's own flags.
 	cp "${FILESDIR}"/redirect-cc.py "${T}"/ || die
 	local wrapper="${EPYTHON} ${T}/redirect-cc.py"
+	# Upstream's clang is called by absolute path: Portage's ccache directory
+	# in PATH doesn't apply, so run it through ccache here.
+	has ccache ${FEATURES} && wrapper+=" --launcher=ccache"
 	[[ ${#cpu_flags[@]} -gt 0 ]] && wrapper+=" ${cpu_flags[*]} --"
 	myconf_gn+=( "cc_wrapper=\"${wrapper}\"" )
 
@@ -560,6 +573,7 @@ src_install() {
 	sed -e "s|@BRAVE_HOME@|${EPREFIX}${BRAVE_HOME}|" \
 		-e "s|@OZONE_AUTO_SESSION@|${ozone_auto_session}|" \
 		-e "s|@PROFILE_DIR@|$(usex origin Brave-Origin Brave-Browser)$(usex official "" -Development)|" \
+		-e "s|@WIDEVINE_CDM@|$(usev widevine "${EPREFIX}/usr/$(get_libdir)/chromium-browser/WidevineCdm")|" \
 		"${FILESDIR}"/brave-browser-launcher.sh > "${T}"/brave-browser || die
 	doexe "${T}"/brave-browser
 	dosym "${BRAVE_HOME}"/brave-browser /usr/bin/brave-browser
@@ -615,5 +629,12 @@ pkg_postinst() {
 			elog "This build does not carry Brave's private service keys: Brave Sync,"
 			elog "Leo, speech-to-text and other key-protected services may not work."
 		fi
+	fi
+
+	if use widevine; then
+		elog
+		elog "Widevine: the launcher points each user's profile at the CDM from"
+		elog "www-plugins/chrome-binary-plugins. Restart Brave and allow Widevine when"
+		elog "a site asks for it."
 	fi
 }

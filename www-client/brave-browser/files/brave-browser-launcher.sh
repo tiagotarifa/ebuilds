@@ -32,6 +32,24 @@ if [[ ${EUID} == 0 && -O ${XDG_CONFIG_HOME:-${HOME}} ]]; then
 		${BRAVE_FLAGS}"
 fi
 
+# Widevine (USE=widevine): Brave's own download of the CDM needs Brave's
+# private services key and fails in this build. Point the profile at the CDM
+# from www-plugins/chrome-binary-plugins through the hint file the component
+# updater would otherwise write. An existing hint is left alone.
+WIDEVINE_CDM="@WIDEVINE_CDM@"
+if [[ ${WIDEVINE_CDM} == /* && -f ${WIDEVINE_CDM}/manifest.json ]]; then
+	user_data_dir=${XDG_CONFIG_HOME:-${HOME}/.config}/BraveSoftware/@PROFILE_DIR@
+	for arg in ${BRAVE_FLAGS} "$@"; do
+		[[ ${arg} == --user-data-dir=* ]] && user_data_dir=${arg#--user-data-dir=}
+	done
+	hint=${user_data_dir}/WidevineCdm/latest-component-updated-widevine-cdm
+	if [[ ! -e ${hint} ]]; then
+		mkdir -p "${hint%/*}" 2>/dev/null &&
+			printf '{"Path":"%s"}' "${WIDEVINE_CDM}" > "${hint}" 2>/dev/null
+	fi
+	unset arg hint user_data_dir
+fi
+
 # Select session type and platform when both X11 and Wayland are built in
 if [[ ${OZONE_AUTO_SESSION} == true ]]; then
 	if [[ ${XDG_SESSION_TYPE} == x11 ]]; then

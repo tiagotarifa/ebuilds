@@ -40,6 +40,7 @@
 		<flag name="wallet">Build Brave Wallet (crypto wallet, Web3 and Snaps support)</flag>
 		<flag name="wayback">Offer the Wayback Machine (Internet Archive) on "page not found" errors</flag>
 		<flag name="web-discovery">Build the Web Discovery Project, opt-in contribution of anonymous search data to Brave Search</flag>
+		<flag name="widevine">Use the Widevine CDM from <pkg>www-plugins/chrome-binary-plugins</pkg> for DRM-protected media (Brave's own download of it needs Brave's private services key)</flag>
 	</use>
 	<upstream>
 		<remote-id type="github">brave/brave-core</remote-id>
