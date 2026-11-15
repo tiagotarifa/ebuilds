@@ -4,6 +4,7 @@
 #   source .claude/skills/test-ebuild/scripts/portage-user-env.sh
 #
 # EBUILD_TEST_DIR overrides the work directory (default: <repo>/.work).
+# FEATURES=ccache is on; the cache is <main checkout>/.work/ccache unless CCACHE_DIR is set.
 # Distfiles are read directly from <repo>/fontes, the main checkout's also in a git worktree
 # (Portage only reads them; the Brave ebuild writes its source cache to
 # fontes/brave-browser-src).
@@ -40,7 +41,16 @@ location = ${gentoo}
 location = ${repo}
 "
 	# The sandboxes and privilege dropping need root; distlocks would write into DISTDIR.
-	export FEATURES="-userpriv -usersandbox -sandbox -ipc-sandbox -network-sandbox -pid-sandbox -mount-sandbox -userfetch -distlocks"
+	export FEATURES="-userpriv -usersandbox -sandbox -ipc-sandbox -network-sandbox -pid-sandbox -mount-sandbox -userfetch -distlocks ccache"
+	# One compiler cache for every test, in the main checkout (shared by worktrees).
+	# CCACHE_BASEDIR makes hits independent of the build directory: re-export it
+	# when changing PORTAGE_TMPDIR. CCACHE_DISABLE=1 bypasses the cache.
+	export CCACHE_DIR=${CCACHE_DIR:-${main}/.work/ccache}
+	export CCACHE_BASEDIR=${PORTAGE_TMPDIR}
+	mkdir -p "${CCACHE_DIR}" || return 1
+	if [[ ! -e ${CCACHE_DIR}/ccache.conf ]]; then
+		echo "max_size = 50G" > "${CCACHE_DIR}/ccache.conf" || return 1
+	fi
 	export PORTAGE_USERNAME=$(id -un) PORTAGE_GRPNAME=$(id -gn)
 	# dobin, doins, ... run install -o/-g with these (default root)
 	export PORTAGE_INST_UID=$(id -u) PORTAGE_INST_GID=$(id -g)

@@ -31,7 +31,7 @@ inherit python-any-r1 xdg
 # brave-core's devEngines: Node 24 and pnpm >= 11.11 (hard failure otherwise)
 NODE_VER="24.22.1"
 PNPM_VER="11.28.7"
-CHROMIUM_VER="156.0.8078.80"
+CHROMIUM_VER="157.0.8103.79"
 
 DESCRIPTION="Brave web browser, built from source"
 HOMEPAGE="https://brave.com/ https://github.com/brave/brave-core"
@@ -329,6 +329,12 @@ brave_build_env() {
 	export AR="${llvm_bin}/llvm-ar" NM="${llvm_bin}/llvm-nm"
 	export CC="${llvm_bin}/clang" CXX="${llvm_bin}/clang++"
 
+	# FEATURES=ccache: Chromium's build redefines __DATE__/__TIME__, so ccache
+	# can ignore them (Chromium's own ccache advice)
+	if has ccache ${FEATURES}; then
+		export CCACHE_SLOPPINESS="${CCACHE_SLOPPINESS:+${CCACHE_SLOPPINESS},}time_macros"
+	fi
+
 	# Upstream's prebuilt cargo (used to build Brave's vendored wasm tools)
 	# links against Debian's libcurl-gnutls.so.4. Gentoo's libcurl has no
 	# symbol versioning, so it satisfies it under that name.
@@ -515,6 +521,9 @@ src_configure() {
 	# flags (USE=custom-cflags) before each target's own flags.
 	cp "${FILESDIR}"/redirect-cc.py "${T}"/ || die
 	local wrapper="${EPYTHON} ${T}/redirect-cc.py"
+	# Upstream's clang is called by absolute path: Portage's ccache directory
+	# in PATH doesn't apply, so run it through ccache here.
+	has ccache ${FEATURES} && wrapper+=" --launcher=ccache"
 	[[ ${#cpu_flags[@]} -gt 0 ]] && wrapper+=" ${cpu_flags[*]} --"
 	myconf_gn+=( "cc_wrapper=\"${wrapper}\"" )
 

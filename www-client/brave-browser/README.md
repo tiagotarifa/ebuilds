@@ -71,6 +71,10 @@ asks before downloading the Widevine CDM, and that download fails: see
 The build always uses upstream's prebuilt Clang and Rust: Chromium 156 builds the Rust
 standard library and its C++ bindings itself, which the system Rust can't provide.
 
+With `FEATURES=ccache` in `make.conf` the C/C++ compilation goes through ccache (from
+`1.99.57-r1` on). Chromium's sources change with every Chromium update, so the cache mostly
+helps when rebuilding the same version or a Brave-only update.
+
 With `USE=rar` (the default) the package is under the non-free `unRAR` licence, as in
 `www-client/chromium`: accept it (`www-client/brave-browser unRAR` in
 `/etc/portage/package.license`) or disable the flag.

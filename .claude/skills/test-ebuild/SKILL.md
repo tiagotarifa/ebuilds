@@ -19,6 +19,13 @@ It sets `PORTAGE_TMPDIR`, `DISTDIR` (pointing at `fontes/`; read-only except for
 executed (executing it fails on purpose). Source it in the same shell command as the
 `ebuild` calls, since shell state does not persist between tool calls.
 
+It also enables `FEATURES=ccache` (cache in the main checkout's `.work/ccache`, 50 GiB) with
+`CCACHE_BASEDIR=$PORTAGE_TMPDIR`, so repeated builds and other USE combinations reuse the
+objects. After changing `PORTAGE_TMPDIR` (Brave), also `export CCACHE_BASEDIR="$PORTAGE_TMPDIR"`.
+Use `CCACHE_DISABLE=1` when a build must not come from the cache (e.g. to see every
+compiler warning again: ccache replays them, but only for cached objects), and
+`ccache -s` to see the hit rate.
+
 `www-client/brave-browser` writes its source cache to `fontes/brave-browser-src/` (git-ignored).
 To test the download path, move that tarball aside instead of deleting it (it takes long to
 rebuild); to test the cached path, use a different `PORTAGE_TMPDIR` than the one that
@@ -26,7 +33,7 @@ created it, which catches absolute build paths left in the tree, and run `ebuild
 `unshare -cn` (same user, no network) to prove it builds offline.
 
 Brave needs a short `PORTAGE_TMPDIR` (set it after sourcing the script, e.g.
-`/var/tmp/bt-a`): under `.work/`, `tsx` (run by `pnpm run init`) creates its Unix socket
+`/var/tmp/bt-a`, and re-export `CCACHE_BASEDIR`): under `.work/`, `tsx` (run by `pnpm run init`) creates its Unix socket
 at `${T}/tsx-<uid>/<pid>.pipe`, which exceeds the 108-character limit, and `init` fails
 with `listen EINVAL`.
 

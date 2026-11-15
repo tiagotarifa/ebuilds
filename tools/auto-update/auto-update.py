@@ -408,7 +408,8 @@ def portage_env_cmd(st, body):
     tmpdir = PACKAGES[st["cp"]].get("tmpdir")
     pre = f'export EBUILD_TEST_DIR="{st["build_dir"]}"; source "{ENV_SCRIPT}" >/dev/null || exit 1; '
     if tmpdir:
-        pre += f'export PORTAGE_TMPDIR="{tmpdir}"; mkdir -p "{tmpdir}"; '
+        pre += (f'export PORTAGE_TMPDIR="{tmpdir}" CCACHE_BASEDIR="{tmpdir}"; '
+                f'mkdir -p "{tmpdir}"; ')
     return ["bash", "-c", pre + f'cd "{st["cp"]}" && ' + body]
 
 

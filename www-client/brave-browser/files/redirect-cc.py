@@ -8,7 +8,10 @@
 # override instead of the original; the override #includes the original
 # itself. This does the same for ninja.
 #
-# Usage: redirect-cc.py [<cpu flags>...] -- <compiler> <args...>
+# Usage: redirect-cc.py [--launcher=<cmd>] [<cpu flags>...] -- <compiler> <args...>
+# --launcher runs the compiler through <cmd> (ccache with FEATURES=ccache): the
+# compiler is called by absolute path, so Portage's ccache directory in PATH
+# doesn't apply.
 # The CPU flags (the user's -march/-mtune/-mcpu with USE=custom-cflags) are put
 # right after the compiler, before the target's own flags: code that is built
 # for a specific CPU level and dispatched at runtime (e.g. Skia's AVX-512
@@ -17,6 +20,9 @@ import os
 import sys
 
 args = sys.argv[1:]
+launcher = None
+if args and args[0].startswith("--launcher="):
+    launcher = args.pop(0).split("=", 1)[1]
 cpu_flags = []
 if "--" in args:
     sep = args.index("--")
@@ -43,4 +49,6 @@ if i is not None and i < len(args):
     if override and os.path.isfile(override):
         args[i] = override
 
+if launcher:
+    args.insert(0, launcher)
 os.execvp(args[0], args)

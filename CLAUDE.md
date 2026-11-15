@@ -113,6 +113,8 @@ BlastEm and OpenBOR. Public repository: see [Privacy](#privacy) before committin
   after a target's own flags, so a user `-march` would override Skia's per-file
   `-march=x86-64-v4`: with `custom-cflags`, `files/redirect-cc.py` (the GN `cc_wrapper`)
   puts `-march`/`-mtune`/`-mcpu` right after the compiler instead.
+- The compilers are called by absolute path, so Portage's ccache masquerade in `PATH` has no
+  effect: with `FEATURES=ccache`, `redirect-cc.py --launcher=ccache` runs them through ccache.
 - A system LLVM/Rust toolchain fails at `gn gen` (Chromium 156 builds Rust std and crubit
   bindings itself); there is no `system-toolchain` flag.
 - Telemetry is blocked by `${P}-disable-telemetry.patch`, which makes Brave Origin's
@@ -175,6 +177,10 @@ combination, check QA notices, `scanelf -n` (no automagic dependencies) and
 Brave's `pnpm run init` fails with a `PORTAGE_TMPDIR` under `.work/`: `tsx` creates a Unix
 socket in `${T}` and the path exceeds 108 characters. Use a short one such as
 `/var/tmp/bt-a` for that test.
+The environment script enables `FEATURES=ccache` with `CCACHE_DIR=.work/ccache` (of the main
+checkout, shared by the auto-update worktrees) and `CCACHE_BASEDIR=$PORTAGE_TMPDIR`, so
+builds in different build directories share hits: re-export `CCACHE_BASEDIR` when changing
+`PORTAGE_TMPDIR`, and use `CCACHE_DISABLE=1` for a build that must not use the cache.
 
 ## Automation
 
