@@ -1,7 +1,7 @@
 # media-video/shotcut
 
 [Shotcut](https://www.shotcut.org/), the free and open source video editor based on the
-MLT framework, version 26.9.27. The Gentoo repository carries an older release; this one
+MLT framework, version 26.11.15. The Gentoo repository carries an older release; this one
 is a version bump of the Gentoo ebuild, and Portage picks it because its version is
 higher.
 
