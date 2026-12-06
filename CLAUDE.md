@@ -204,7 +204,10 @@ worktree and re-tests with `--resume <pkg>`, and the script commits. Claude neve
 and `report.md` are in `.work/auto-update/logs/`. A branch that exists blocks that version
 until it is merged or deleted. `AUTO_UPDATE_SCRATCH` (set in the crontab line) moves the build
 directories, Brave's `PORTAGE_TMPDIR` included, to another disk; `cron.sh` runs everything
-under `ionice -c 3`.
+under `ionice -c 3`. Publishing is `publish.sh`, which `cron.sh --publish` runs after a
+successful run, inside the same lock: it cherry-picks the branches whose state is `committed`
+onto `origin/main`, pushes, deletes the published branches and states and fast-forwards the
+local `main`; a branch that doesn't apply is left for review.
 
 ## Privacy
 

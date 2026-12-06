@@ -5,7 +5,8 @@ For every package with a new release the script works in a git worktree on a new
 (auto-update/<pkg>-<version>): it copies the newest ebuild, adjusts it mechanically,
 regenerates the Manifest and runs the test-ebuild procedure for the package's USE
 combinations. If that passes it keeps the three newest ebuilds, updates the READMEs and
-commits on the branch (never on main, never pushes).
+commits on the branch (never on main, never pushes; `cron.sh --publish` runs publish.sh,
+which pushes the committed branches to main).
 
 If the mechanical bump or the build fails, `claude -p` is started in the worktree to fix
 it; Claude tests with `--resume <pkg>` and the script commits once the tests pass. Claude
