@@ -12,8 +12,8 @@ Clang/Rust toolchains). The ebuild runs that itself in `src_unpack`, so:
 
 - it is marked `PROPERTIES="live"`: that is what lets Portage give `src_unpack` network
   access even with `FEATURES=network-sandbox`. Configure, compile and install run offline;
-- the only regular distfile is a pinned Node.js 24 tarball (brave-core's tooling requires
-  Node 24 and pnpm 11; both are private to the build and never installed);
+- the only regular distfile is a pinned Node.js 26 tarball (brave-core's tooling requires
+  Node 26 and pnpm 11; both are private to the build and never installed);
 - the first build downloads the sources (several GB, shallow clones) and caches the
   prepared tree, without VCS data, in
   `DISTDIR/brave-browser-src/brave-browser-<version>-src.tar.zst` (about 7 GB; that
@@ -73,7 +73,7 @@ The build always uses upstream's prebuilt Clang and Rust: Chromium 156 builds th
 standard library and its C++ bindings itself, which the system Rust can't provide.
 
 With `FEATURES=ccache` in `make.conf` the C/C++ compilation goes through ccache (from
-`1.100.58-r1` on). Chromium's sources change with every Chromium update, so the cache mostly
+`1.100.62-r1` on). Chromium's sources change with every Chromium update, so the cache mostly
 helps when rebuilding the same version or a Brave-only update.
 
 With `USE=rar` (the default) the package is under the non-free `unRAR` licence, as in

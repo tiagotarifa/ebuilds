@@ -28,10 +28,10 @@ PYTHON_REQ_USE="xml(+)"
 inherit check-reqs chromium-2 desktop flag-o-matic ninja-utils pax-utils
 inherit python-any-r1 xdg
 
-# brave-core's devEngines: Node 24 and pnpm >= 11.11 (hard failure otherwise)
-NODE_VER="24.22.1"
-PNPM_VER="11.28.7"
-CHROMIUM_VER="157.0.8103.79"
+# brave-core's devEngines: Node 26 (>= 26.13.1) and pnpm >= 11.28.11 (hard failure otherwise)
+NODE_VER="26.14.0"
+PNPM_VER="11.29.0"
+CHROMIUM_VER="158.0.8127.108"
 
 DESCRIPTION="Brave web browser, built from source"
 HOMEPAGE="https://brave.com/ https://github.com/brave/brave-core"
@@ -49,7 +49,7 @@ KEYWORDS="~amd64"
 # Chromium features
 IUSE_CHROMIUM="+X chromedriver +cups custom-cflags debug gtk4 hangouts kerberos +official
 	+proprietary-codecs +pulseaudio qt6 +rar +screencast selinux system-harfbuzz system-zstd
-	+vaapi +wayland"
+	+vaapi +wayland widevine"
 # Brave features (brave-core buildflags); defaults match upstream's Linux build.
 # Commander, Containers, custom NTP backgrounds, local AI and Request-OTR are
 # referenced unconditionally by other code and can't be turned off.
@@ -130,6 +130,7 @@ RDEPEND="${COMMON_DEPEND}
 	virtual/ttf-fonts
 	x11-misc/xdg-utils
 	selinux? ( sec-policy/selinux-chromium )
+	widevine? ( www-plugins/chrome-binary-plugins )
 "
 DEPEND="${COMMON_DEPEND}
 	gtk4? ( gui-libs/gtk:4[X?,wayland?] )
@@ -279,6 +280,9 @@ src_prepare() {
 		"${FILESDIR}"/${P}-disable-telemetry.patch
 		"${FILESDIR}"/${P}-unofficial-build-notice.patch
 	)
+	# Brave Translate only works with Brave's private services key: without
+	# it, hide the translator instead of offering translations that fail.
+	[[ -z ${BRAVE_SERVICES_KEY} ]] && PATCHES+=( "${FILESDIR}"/${P}-disable-translate.patch )
 	default
 
 	# What `pnpm run build` does before `gn gen` (--prepare_only): copy Brave's
@@ -311,10 +315,11 @@ src_prepare() {
 
 # The environment brave-core's build scripts give gn and ninja
 # (build/commands/lib/config.ts, defaultOptions): Brave's patched Python
-# scripts import modules from brave/script and friends.
+# scripts import modules from brave/script and friends. Not depot_tools: its
+# utils.py would shadow spirv-tools' utils package (ggt.py).
 brave_build_env() {
 	local p pythonpath=()
-	for p in brave/script tools/grit/grit/extern brave/vendor/requests build third_party/depot_tools; do
+	for p in brave/script tools/grit/grit/extern brave/vendor/requests build; do
 		pythonpath+=( "${S}/${p}" )
 	done
 	export PYTHONPATH=$(IFS=:; echo "${pythonpath[*]}")
@@ -569,6 +574,7 @@ src_install() {
 	sed -e "s|@BRAVE_HOME@|${EPREFIX}${BRAVE_HOME}|" \
 		-e "s|@OZONE_AUTO_SESSION@|${ozone_auto_session}|" \
 		-e "s|@PROFILE_DIR@|$(usex origin Brave-Origin Brave-Browser)$(usex official "" -Development)|" \
+		-e "s|@WIDEVINE_CDM@|$(usev widevine "${EPREFIX}/usr/$(get_libdir)/chromium-browser/WidevineCdm")|" \
 		"${FILESDIR}"/brave-browser-launcher.sh > "${T}"/brave-browser || die
 	doexe "${T}"/brave-browser
 	dosym "${BRAVE_HOME}"/brave-browser /usr/bin/brave-browser
@@ -624,5 +630,12 @@ pkg_postinst() {
 			elog "This build does not carry Brave's private service keys: Brave Sync,"
 			elog "Leo, speech-to-text and other key-protected services may not work."
 		fi
+	fi
+
+	if use widevine; then
+		elog
+		elog "Widevine: the launcher points each user's profile at the CDM from"
+		elog "www-plugins/chrome-binary-plugins. Restart Brave and allow Widevine when"
+		elog "a site asks for it."
 	fi
 }
