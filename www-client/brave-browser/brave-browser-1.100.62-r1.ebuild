@@ -368,6 +368,11 @@ brave_build_env() {
 	# for another pnpm release (packageManager), which pnpm would download.
 	brave_node_env
 	export pnpm_config_pm_on_fail=ignore
+	# The dependencies come from src_unpack (or the cached tarball). Before
+	# `pnpm run`, pnpm 11 checks them (verifyDepsBeforeRun=install) and wants to
+	# recreate node_modules (e.g. "Unexpected store location"): offline under
+	# network-sandbox, and with a TTY on stdin it waits for "Proceed? (Y/n)".
+	export pnpm_config_verify_deps_before_run=false pnpm_config_offline=true
 }
 
 # GN boolean named ${2} from USE flag ${1}
@@ -544,7 +549,8 @@ src_compile() {
 
 	brave_build_env
 
-	eninja -C out/Release brave chrome_sandbox $(usev chromedriver)
+	# No build tool may wait for input from the terminal emerge runs in
+	eninja -C out/Release brave chrome_sandbox $(usev chromedriver) < /dev/null
 
 	pax-mark m out/Release/brave
 

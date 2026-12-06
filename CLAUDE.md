@@ -108,6 +108,11 @@ BlastEm and OpenBOR. Public repository: see [Privacy](#privacy) before committin
 - Hidden network use during the build (masked by caches in a normal `$HOME`): wasm-pack's
   `cargo metadata` (private `CARGO_HOME` with `offline` + vendored crates) and pnpm's
   `packageManager` switch in web-discovery-project (`pnpm_config_pm_on_fail=ignore`).
+  pnpm 11's `verifyDepsBeforeRun` also reinstalls before `pnpm run build-module` (it
+  recreates `node_modules`, e.g. "Unexpected store location"); with a TTY on stdin (emerge
+  run from a terminal) it hangs on a "Proceed?" prompt. Hence
+  `pnpm_config_verify_deps_before_run=false`, `pnpm_config_offline=true` and `ninja </dev/null`.
+  `test-ebuild` (no network sandbox, no TTY) can't catch this.
 - Cargo builds C/C++ for Brave's wasm tools with `$CC`/`$CXX`: GCC at `-O3` breaks binaryen,
   so the ebuild always exports upstream's clang. The unbundle toolchain appends `$CFLAGS`
   after a target's own flags, so a user `-march` would override Skia's per-file
