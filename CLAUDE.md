@@ -75,13 +75,13 @@ BlastEm and OpenBOR. Public repository: see [Privacy](#privacy) before committin
 - No source tarball exists: `src_unpack` runs brave-core's `pnpm run init --no-history`
   (gclient). `PROPERTIES="live"` is what gives `src_unpack` network access under
   `network-sandbox` (Portage `doebuild.py`, `_doebuild_spawn`); every later phase must work
-  offline. Only the pinned Node 24 tarball is in `SRC_URI`.
+  offline. Only the pinned Node 26 tarball is in `SRC_URI`.
 - The prepared tree (`src/` without VCS data, `pnpm/`, `pnpm-store/`) is cached in
   `${PORTAGE_ACTUAL_DISTDIR}/brave-browser-src/${P}-src.tar.zst` (the phases' `DISTDIR`
   is a shadow dir; `addwrite` as in `git-r3`); when present `src_unpack` only extracts it.
   Never add it to `SRC_URI`/Manifest nor upload it. Anything `src_unpack` adds that later
   phases need must live under `WORKDIR` and go into the tarball (`brave_node_env`).
-- brave-core's `devEngines` demand Node 24 and pnpm ≥ 11.11 (hard failure otherwise); both
+- brave-core's `devEngines` demand Node 26 (≥ 26.13.1) and pnpm ≥ 11.28.11 (hard failure otherwise); both
   are pinned at the top of the ebuild (`NODE_VER`, `PNPM_VER`), with `CHROMIUM_VER` checked
   against `brave/package.json`.
 - gclient runs `git reset --force` on the repository it finds at `src/`: keep
