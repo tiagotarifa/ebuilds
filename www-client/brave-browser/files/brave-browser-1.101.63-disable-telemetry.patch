@@ -11,10 +11,10 @@ the settings, a policy nor a hand-edited Local State can turn them back on:
 - the corresponding settings toggles and welcome-page offers are hidden.
 
 diff --git a/brave/browser/brave_local_state_prefs.cc b/brave/browser/brave_local_state_prefs.cc
-index b67532b..5121fee 100644
+index fc42e00..da2a12d 100644
 --- a/brave/browser/brave_local_state_prefs.cc
 +++ b/brave/browser/brave_local_state_prefs.cc
-@@ -176,7 +176,8 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
+@@ -178,7 +178,8 @@ void RegisterLocalStatePrefs(PrefRegistrySimple* registry) {
    // map, referrals service, SERP tab helper, Brave Origin service) that
    // remain compiled in even when the stats updater itself is excluded, so
    // it must always be registered.
@@ -54,18 +54,19 @@ index 6684d09..07a7f83 100644
  
  bool ShouldShowCrashReportPermissionAskDialog() {
 diff --git a/brave/browser/resources/settings/brave_data_collection_page/brave_data_collection_page.html b/brave/browser/resources/settings/brave_data_collection_page/brave_data_collection_page.html
-index fb21160..4a35d15 100644
+index c1da01b..2796e09 100644
 --- a/brave/browser/resources/settings/brave_data_collection_page/brave_data_collection_page.html
 +++ b/brave/browser/resources/settings/brave_data_collection_page/brave_data_collection_page.html
-@@ -18,19 +18,12 @@
+@@ -18,20 +18,12 @@
          on-settings-boolean-control-change="onStatsUsagePingEnabledChange_">
      </settings-toggle-button>
    </template>
 -  <settings-toggle-button id="metricsReportingControl"
 -      class="hr"
--      pref="[[metricsReportingPref_]]"
+-      checked="[[metricsReportingEnabled_]]"
+-      disabled="[[isMetricsReportingManaged_]]"
 -      label="$i18n{enablePersonalizationLogging}"
--      sub-label="$i18n{enablePersonalizationLoggingDesc}" no-set-pref
+-      sub-label="$i18n{enablePersonalizationLoggingDesc}"
 -      on-settings-boolean-control-change="onMetricsReportingChange_">
 -    <template is="dom-if" if="[[showRestartForMetricsReporting_]]" restamp>
 -      <cr-button on-click="restartBrowser_" id="restart"
@@ -84,10 +85,10 @@ index fb21160..4a35d15 100644
    <template is="dom-if" if="[[showSponsoredAdsEnabledToggle_]]">
      <settings-toggle-button id="sponsoredAdsEnabled"
 diff --git a/brave/browser/serp_metrics/serp_metrics_tab_helper.cc b/brave/browser/serp_metrics/serp_metrics_tab_helper.cc
-index c47e97f..ef177cd 100644
+index de57522..e8941d2 100644
 --- a/brave/browser/serp_metrics/serp_metrics_tab_helper.cc
 +++ b/brave/browser/serp_metrics/serp_metrics_tab_helper.cc
-@@ -29,7 +29,8 @@ namespace serp_metrics {
+@@ -30,7 +30,8 @@ namespace serp_metrics {
  namespace {
  
  bool IsAllowedToSendUsagePings() {
@@ -98,7 +99,7 @@ index c47e97f..ef177cd 100644
  
  bool ShouldRecordSearchEngine(SearchEngineType search_engine_type,
 diff --git a/brave/browser/ui/webui/brave_welcome_page/brave_welcome_page_ui.cc b/brave/browser/ui/webui/brave_welcome_page/brave_welcome_page_ui.cc
-index d7443bc..45cd8b1 100644
+index a74dadd..a5fdfce 100644
 --- a/brave/browser/ui/webui/brave_welcome_page/brave_welcome_page_ui.cc
 +++ b/brave/browser/ui/webui/brave_welcome_page/brave_welcome_page_ui.cc
 @@ -105,12 +105,10 @@ BraveWelcomePageUI::BraveWelcomePageUI(content::WebUI* web_ui)
@@ -146,18 +147,10 @@ index e5fbd95..de1c13f 100644
  #if BUILDFLAG(IS_WIN)
    {
 diff --git a/brave/browser/ui/webui/welcome_page/brave_welcome_ui.cc b/brave/browser/ui/webui/welcome_page/brave_welcome_ui.cc
-index 84b55d7..bfb5437 100644
+index 6540b7c..3e07be1 100644
 --- a/brave/browser/ui/webui/welcome_page/brave_welcome_ui.cc
 +++ b/brave/browser/ui/webui/welcome_page/brave_welcome_ui.cc
-@@ -170,7 +170,6 @@ BraveWelcomeUI::BraveWelcomeUI(content::WebUI* web_ui, std::string_view name)
-       content::GpuDataManager::GetInstance()->HardwareAccelerationEnabled());
- 
-   // Add managed state information for welcome flow logic
--  PrefService* local_state = g_browser_process->local_state();
-   source->AddBoolean(
-       "isWebDiscoveryEnabledManaged",
- #if BUILDFLAG(ENABLE_WEB_DISCOVERY)
-@@ -178,11 +177,10 @@ BraveWelcomeUI::BraveWelcomeUI(content::WebUI* web_ui, std::string_view name)
+@@ -178,11 +178,10 @@ BraveWelcomeUI::BraveWelcomeUI(content::WebUI* web_ui, std::string_view name)
  #else
        false);
  #endif
@@ -170,9 +163,9 @@ index 84b55d7..bfb5437 100644
 +  // offer them.
 +  source->AddBoolean("isMetricsReportingEnabledManaged", true);
 +  source->AddBoolean("isP3AEnabledManaged", true);
- 
-   profile->GetPrefs()->SetBoolean(
-       brave_welcome_page::prefs::kHasSeenBraveWelcomePage, true);
+   // settings::DefaultBrowserHandler CHECK-fails if the WebUI asks it to set the
+   // default browser while the policy forbids it, so don't offer the action.
+   source->AddBoolean(
 diff --git a/brave/chromium_src/components/crash/core/app/crash_reporter_client.cc b/brave/chromium_src/components/crash/core/app/crash_reporter_client.cc
 index f4a73e1..f105ac2 100644
 --- a/brave/chromium_src/components/crash/core/app/crash_reporter_client.cc
@@ -192,7 +185,7 @@ index f4a73e1..f105ac2 100644
  #include <components/crash/core/app/crash_reporter_client.cc>
  #undef BRAVE_CRASH_REPORTER_CLIENT_GET_UPLOAD_URL
 diff --git a/brave/components/brave_referrals/browser/brave_referrals_service.cc b/brave/components/brave_referrals/browser/brave_referrals_service.cc
-index eb6d284..0b8da0e 100644
+index 7f65ec8..ff0126b 100644
 --- a/brave/components/brave_referrals/browser/brave_referrals_service.cc
 +++ b/brave/components/brave_referrals/browser/brave_referrals_service.cc
 @@ -77,6 +77,12 @@ namespace brave {
@@ -227,9 +220,9 @@ index eb6d284..0b8da0e 100644
      pref_service_->SetBoolean(kReferralInitialization, true);
      if (g_testing_referral_initialized_callback) {
        g_testing_referral_initialized_callback->Run(std::string());
-@@ -668,7 +673,7 @@ void BraveReferralsService::MaybeReportAndroidConversion() {
-   pref_service_->ClearPref(kReferralAndroidGbraid);
-   pref_service_->CommitPendingWrite();
+@@ -692,7 +697,7 @@ void BraveReferralsService::ReportAndroidConversion(
+     base::Time first_open_timestamp) {
+   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
  
 -  if (!pref_service_->GetBoolean(kStatsReportingEnabled)) {
 +  if (!UsagePingsAllowed()) {
@@ -237,10 +230,10 @@ index eb6d284..0b8da0e 100644
    }
  
 diff --git a/brave/components/p3a/p3a_service.cc b/brave/components/p3a/p3a_service.cc
-index 87bd291..99e34a3 100644
+index e533279..7e64a35 100644
 --- a/brave/components/p3a/p3a_service.cc
 +++ b/brave/components/p3a/p3a_service.cc
-@@ -93,8 +93,8 @@ P3AService::~P3AService() = default;
+@@ -92,8 +92,8 @@ P3AService::~P3AService() = default;
  
  void P3AService::RegisterPrefs(PrefRegistrySimple* registry, bool first_run) {
    MessageManager::RegisterPrefs(registry);

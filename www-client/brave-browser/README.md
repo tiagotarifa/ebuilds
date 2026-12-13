@@ -73,7 +73,7 @@ The build always uses upstream's prebuilt Clang and Rust: Chromium 156 builds th
 standard library and its C++ bindings itself, which the system Rust can't provide.
 
 With `FEATURES=ccache` in `make.conf` the C/C++ compilation goes through ccache (from
-`1.100.62-r1` on). Chromium's sources change with every Chromium update, so the cache mostly
+`1.101.63-r1` on). Chromium's sources change with every Chromium update, so the cache mostly
 helps when rebuilding the same version or a Brave-only update.
 
 With `USE=rar` (the default) the package is under the non-free `unRAR` licence, as in
