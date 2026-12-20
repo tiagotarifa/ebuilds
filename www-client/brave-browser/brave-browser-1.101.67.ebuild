@@ -28,10 +28,10 @@ PYTHON_REQ_USE="xml(+)"
 inherit check-reqs chromium-2 desktop flag-o-matic ninja-utils pax-utils
 inherit python-any-r1 xdg
 
-# brave-core's devEngines: Node 24 and pnpm >= 11.11 (hard failure otherwise)
-NODE_VER="24.22.1"
-PNPM_VER="11.28.7"
-CHROMIUM_VER="158.0.8127.42"
+# brave-core's devEngines: Node 26 (>= 26.13.1) and pnpm >= 11.28.11 (hard failure otherwise)
+NODE_VER="26.14.0"
+PNPM_VER="11.29.0"
+CHROMIUM_VER="159.0.8154.113"
 
 DESCRIPTION="Brave web browser, built from source"
 HOMEPAGE="https://brave.com/ https://github.com/brave/brave-core"
@@ -279,6 +279,7 @@ src_prepare() {
 		"${FILESDIR}"/${P}-no-linux-installer.patch
 		"${FILESDIR}"/${P}-disable-telemetry.patch
 		"${FILESDIR}"/${P}-unofficial-build-notice.patch
+		"${FILESDIR}"/${P}-gtk4.patch
 	)
 	# Brave Translate only works with Brave's private services key: without
 	# it, hide the translator instead of offering translations that fail.
@@ -368,6 +369,11 @@ brave_build_env() {
 	# for another pnpm release (packageManager), which pnpm would download.
 	brave_node_env
 	export pnpm_config_pm_on_fail=ignore
+	# The dependencies come from src_unpack (or the cached tarball). Before
+	# `pnpm run`, pnpm 11 checks them (verifyDepsBeforeRun=install) and wants to
+	# recreate node_modules (e.g. "Unexpected store location"): offline under
+	# network-sandbox, and with a TTY on stdin it waits for "Proceed? (Y/n)".
+	export pnpm_config_verify_deps_before_run=false pnpm_config_offline=true
 }
 
 # GN boolean named ${2} from USE flag ${1}
@@ -544,7 +550,8 @@ src_compile() {
 
 	brave_build_env
 
-	eninja -C out/Release brave chrome_sandbox $(usev chromedriver)
+	# No build tool may wait for input from the terminal emerge runs in
+	eninja -C out/Release brave chrome_sandbox $(usev chromedriver) < /dev/null
 
 	pax-mark m out/Release/brave
 

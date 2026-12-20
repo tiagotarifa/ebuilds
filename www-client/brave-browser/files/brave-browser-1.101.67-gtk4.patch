@@ -1,0 +1,88 @@
+Fix the build with gtk_version=4 (USE=gtk4).
+
+Chromium 159 added gtk_icon_theme_get_search_path() and
+gtk_icon_theme_set_search_path() to gtk.sigs with their GTK3 signatures for a
+test helper. GTK4 changed both, so including gtk.sigs after the GTK4 headers
+fails with "conflicting types". Load them with DlSym in gtk_compat, as is
+already done for other functions whose signature differs between GTK3 and
+GTK4 (the helper only calls them with GTK3).
+
+diff --git a/ui/gtk/gtk.sigs b/ui/gtk/gtk.sigs
+index 73a19ac..db34720 100644
+--- a/ui/gtk/gtk.sigs
++++ b/ui/gtk/gtk.sigs
+@@ -49,8 +49,6 @@ gint gtk_icon_info_get_base_size(GtkIconInfo* icon_info);
+ gint gtk_icon_info_get_base_scale(GtkIconInfo* icon_info);
+ void gtk_icon_info_load_symbolic_for_context_async(GtkIconInfo* icon_info, GtkStyleContext* context, GCancellable* cancellable, GAsyncReadyCallback callback, gpointer user_data);
+ GdkPixbuf* gtk_icon_info_load_symbolic_for_context_finish(GtkIconInfo* icon_info, GAsyncResult* res, gboolean* was_symbolic, GError** error);
+-void gtk_icon_theme_get_search_path(GtkIconTheme* icon_theme, gchar*** path, gint* n_elements);
+-void gtk_icon_theme_set_search_path(GtkIconTheme* icon_theme, const gchar** path, gint n_elements);
+ void gtk_icon_theme_prepend_search_path(GtkIconTheme* icon_theme, const gchar* path);
+ void gtk_snapshot_render_background(GtkSnapshot* snapshot, GtkStyleContext* context, double x, double y, double width, double height);
+ GType gtk_menu_get_type(void);
+diff --git a/ui/gtk/gtk_compat.cc b/ui/gtk/gtk_compat.cc
+index ef298f5..5a16632 100644
+--- a/ui/gtk/gtk_compat.cc
++++ b/ui/gtk/gtk_compat.cc
+@@ -317,6 +317,24 @@ bool GtkFileChooserSetCurrentFolder(GtkFileChooser* dialog,
+   return set(dialog, path.value().c_str());
+ }
+ 
++void GtkIconThemeGetSearchPath(GtkIconTheme* icon_theme,
++                               gchar*** path,
++                               gint* n_elements) {
++  CHECK(!GtkCheckVersion(4));
++  static auto get = DlSym<void(GtkIconTheme*, gchar***, gint*)>(
++      GetLibGtk(), "gtk_icon_theme_get_search_path");
++  get(icon_theme, path, n_elements);
++}
++
++void GtkIconThemeSetSearchPath(GtkIconTheme* icon_theme,
++                               const gchar** path,
++                               gint n_elements) {
++  CHECK(!GtkCheckVersion(4));
++  static auto set = DlSym<void(GtkIconTheme*, const gchar**, gint)>(
++      GetLibGtk(), "gtk_icon_theme_set_search_path");
++  set(icon_theme, path, n_elements);
++}
++
+ void GtkRenderIcon(GtkStyleContext* context,
+                    cairo_t* cr,
+                    GdkPixbuf* pixbuf,
+diff --git a/ui/gtk/gtk_compat.h b/ui/gtk/gtk_compat.h
+index 7bc1a02..25a16d5 100644
+--- a/ui/gtk/gtk_compat.h
++++ b/ui/gtk/gtk_compat.h
+@@ -79,6 +79,14 @@ bool GtkImContextFilterKeypress(GtkIMContext* context, GdkEventKey* event);
+ bool GtkFileChooserSetCurrentFolder(GtkFileChooser* dialog,
+                                     const base::FilePath& path);
+ 
++// GTK3 only: GTK4 changed both signatures.
++void GtkIconThemeGetSearchPath(GtkIconTheme* icon_theme,
++                               gchar*** path,
++                               gint* n_elements);
++void GtkIconThemeSetSearchPath(GtkIconTheme* icon_theme,
++                               const gchar** path,
++                               gint n_elements);
++
+ void GtkRenderIcon(GtkStyleContext* context,
+                    cairo_t* cr,
+                    GdkPixbuf* pixbuf,
+diff --git a/ui/gtk/gtk_util.cc b/ui/gtk/gtk_util.cc
+index 9812ce7..b080fe7 100644
+--- a/ui/gtk/gtk_util.cc
++++ b/ui/gtk/gtk_util.cc
+@@ -763,11 +763,11 @@ base::ScopedClosureRunner PrependIconThemeSearchPathForTesting(
+   GtkIconTheme* theme = GetDefaultIconTheme();
+   gchar** search_path = nullptr;
+   gint n_elements = 0;
+-  gtk_icon_theme_get_search_path(theme, &search_path, &n_elements);
++  GtkIconThemeGetSearchPath(theme, &search_path, &n_elements);
+   gtk_icon_theme_prepend_search_path(theme, path.value().c_str());
+   return base::ScopedClosureRunner(base::BindOnce(
+       [](GtkIconTheme* theme, gchar** search_path, gint n_elements) {
+-        gtk_icon_theme_set_search_path(
++        GtkIconThemeSetSearchPath(
+             theme, const_cast<const gchar**>(search_path), n_elements);
+         g_strfreev(search_path);
+       },

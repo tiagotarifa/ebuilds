@@ -185,7 +185,7 @@ index f4a73e1..f105ac2 100644
  #include <components/crash/core/app/crash_reporter_client.cc>
  #undef BRAVE_CRASH_REPORTER_CLIENT_GET_UPLOAD_URL
 diff --git a/brave/components/brave_referrals/browser/brave_referrals_service.cc b/brave/components/brave_referrals/browser/brave_referrals_service.cc
-index eb6d284..0b8da0e 100644
+index 7f65ec8..ff0126b 100644
 --- a/brave/components/brave_referrals/browser/brave_referrals_service.cc
 +++ b/brave/components/brave_referrals/browser/brave_referrals_service.cc
 @@ -77,6 +77,12 @@ namespace brave {
@@ -220,9 +220,9 @@ index eb6d284..0b8da0e 100644
      pref_service_->SetBoolean(kReferralInitialization, true);
      if (g_testing_referral_initialized_callback) {
        g_testing_referral_initialized_callback->Run(std::string());
-@@ -668,7 +673,7 @@ void BraveReferralsService::MaybeReportAndroidConversion() {
-   pref_service_->ClearPref(kReferralAndroidGbraid);
-   pref_service_->CommitPendingWrite();
+@@ -692,7 +697,7 @@ void BraveReferralsService::ReportAndroidConversion(
+     base::Time first_open_timestamp) {
+   DCHECK_CURRENTLY_ON(content::BrowserThread::UI);
  
 -  if (!pref_service_->GetBoolean(kStatsReportingEnabled)) {
 +  if (!UsagePingsAllowed()) {
