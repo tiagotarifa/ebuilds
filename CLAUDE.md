@@ -207,9 +207,11 @@ the diff for private data and commits on the branch. It never touches `main` and
 Only when something fails does it start `claude -p` with `fix-prompt.md`: Claude fixes the
 worktree and re-tests with `--resume <pkg>`, and the script commits. Claude never commits. Logs
 and `report.md` are in `.work/auto-update/logs/`. A branch that exists blocks that version
-until it is merged or deleted. `AUTO_UPDATE_SCRATCH` (set in the crontab line) moves the build
-directories, Brave's `PORTAGE_TMPDIR` included, to another disk; `cron.sh` runs everything
-under `ionice -c 3`. Publishing is `publish.sh`, which `cron.sh --publish` runs after a
+until it is merged or deleted, except one with no commit whose state is missing or still
+`preparing`: that is an interrupted run (Ctrl+C, kill), and the next run recreates it. Run by
+hand from a terminal, `cron.sh` also shows the output (otherwise it only goes to the log).
+`AUTO_UPDATE_SCRATCH` (set in the crontab line) moves the build directories, Brave's
+`PORTAGE_TMPDIR` included, to another disk; `cron.sh` runs everything under `ionice -c 3`. Publishing is `publish.sh`, which `cron.sh --publish` runs after a
 successful run, inside the same lock: it cherry-picks the branches whose state is `committed`
 onto `origin/main`, pushes, deletes the published branches and states and fast-forwards the
 local `main`; a branch that doesn't apply is left for review.

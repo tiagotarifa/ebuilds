@@ -617,9 +617,28 @@ def test_and_fix(st):
 
 # ------------------------------------------------------------------------ main flow
 
+def stale_branch(cp, branch, base):
+    """True for a branch left by an interrupted run (Ctrl+C, kill): no commit of its own and
+    no state saying it was committed or failed. Those are restarted, not left for review."""
+    if git("rev-list", "--count", f"{base}..{branch}") != "0":
+        return False
+    st = load_state(cp)
+    return not st or st.get("branch") != branch or st.get("status") == "preparing"
+
+
 def bump(cp, info, args, run_dir):
     pn = cp.split("/")[1]
     branch = f"auto-update/{pn}-{info['version']}"
+    worktree = WORK / "wt" / f"{pn}-{info['version']}"
+    if git("branch", "--list", branch) and stale_branch(cp, branch, args.base):
+        log(f"{cp}: {branch} left by an interrupted run, starting over")
+        git("worktree", "remove", "--force", str(worktree), check=False)
+        shutil.rmtree(worktree, ignore_errors=True)
+        git("worktree", "prune")
+        git("branch", "-D", branch)
+        st = load_state(cp)
+        if st and st.get("branch") == branch:
+            state_path(cp).unlink()
     if git("branch", "--list", branch):
         log(f"{cp}: {branch} already exists (waiting for review), skipping")
         st = load_state(cp) or {}
@@ -629,7 +648,6 @@ def bump(cp, info, args, run_dir):
                 "status": "pending review" if st.get("status") != "failed" else
                           "failed earlier, worktree kept",
                 "notes": [f"delete the branch `{branch}` (and its worktree) to retry"]}
-    worktree = WORK / "wt" / f"{pn}-{info['version']}"
     if worktree.exists():
         git("worktree", "remove", "--force", str(worktree), check=False)
         shutil.rmtree(worktree, ignore_errors=True)

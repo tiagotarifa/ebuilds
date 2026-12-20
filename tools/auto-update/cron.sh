@@ -36,11 +36,20 @@ fi
 
 log=${work}/logs/cron-$(date +%Y%m%d-%H%M%S).log
 cd "${repo}" || exit 1
-ionice -c 3 nice -n 10 "${here}/auto-update.py" "${args[@]}" >"${log}" 2>&1
-status=$?
+# From a terminal, show the output too: a Brave build is silent for hours and looks stuck
+if [[ -t 1 ]]; then
+	echo "log: ${log}"
+	[[ -z ${AUTO_UPDATE_SCRATCH:-} ]] && echo "warning: AUTO_UPDATE_SCRATCH is not set;" \
+		"builds go to ${work}/build and Brave's to /var/tmp/bt-au (the crontab sets it)"
+	output() { tee -a "${log}"; }
+else
+	output() { cat >>"${log}"; }
+fi
+ionice -c 3 nice -n 10 "${here}/auto-update.py" "${args[@]}" 2>&1 | output
+status=${PIPESTATUS[0]}
 if (( publish && status == 0 )); then
-	"${here}/publish.sh" >>"${log}" 2>&1
-	status=$?
+	"${here}/publish.sh" 2>&1 | output
+	status=${PIPESTATUS[0]}
 fi
 # Keep the logs of the last ~3 months
 find "${work}/logs" -mindepth 1 -maxdepth 1 -mtime +90 -exec rm -rf {} + 2>/dev/null
